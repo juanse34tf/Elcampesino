@@ -1,12 +1,24 @@
-public function index(): View
-    {
-        $productos = Producto::with(['categoria', 'lotes'])->where('activo', true)->get();
+<?php
 
-        // Productos en riesgo de stock
+namespace App\Http\Controllers\Vendedor;
+
+use App\Http\Controllers\Controller;
+use App\Models\LoteInventario;
+use App\Models\Producto;
+use Carbon\Carbon;
+use Illuminate\View\View;
+
+class AlertaController extends Controller
+{
+    public function index(): View
+    {
+        $productos = Producto::with(['categoria', 'lotes'])
+            ->where('activo', true)
+            ->get();
+
         $productosAgotados = $productos->filter(fn($p) => $p->estaAgotado());
         $productosStockBajo = $productos->filter(fn($p) => $p->estaEnStockBajo());
 
-        // Lotes por vencimiento (stock actual > 0)
         $limite30Dias = Carbon::today()->addDays(30);
 
         $lotesEnRiesgo = LoteInventario::where('stock_actual', '>', 0)
@@ -19,7 +31,7 @@ public function index(): View
         $lotesCriticos = $lotesEnRiesgo->filter(fn($l) => $l->dias_para_vencer >= 0 && $l->dias_para_vencer <= 7);
         $lotesProximos = $lotesEnRiesgo->filter(fn($l) => $l->dias_para_vencer > 7 && $l->dias_para_vencer <= 30);
 
-        return view('admin.alertas', compact(
+        return view('vendedor.alertas', compact(
             'productosAgotados',
             'productosStockBajo',
             'lotesVencidos',
@@ -27,3 +39,4 @@ public function index(): View
             'lotesProximos'
         ));
     }
+}   
